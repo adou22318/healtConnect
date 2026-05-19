@@ -1,0 +1,152 @@
+# Documentation Technique HealthConnect v2.1
+
+Bienvenue dans la documentation officielle de **HealthConnect**, une plateforme moderne de prise de rendez-vous médicaux conçue pour offrir une expérience fluide tant pour les patients que pour les médecins.
+
+---
+
+## 🏗️ Architecture Globale
+
+Le projet suit une architecture **MERN** (MySQL, Express, React, Node.js) avec une séparation nette entre le client et le serveur.
+
+- **Frontend** : Application Single Page (SPA) construite avec React et Vite. Utilise Tailwind CSS pour le design et Framer Motion pour les animations.
+- **Backend** : API REST construite avec Express.js. Utilise Sequelize comme ORM pour interagir avec une base de données MySQL.
+- **Communication** : JSON sur HTTP, sécurisé par des JSON Web Tokens (JWT).
+
+---
+
+## 📂 Structure du Projet
+
+```text
+/IHM
+├── backend/              # Logique Serveur & API
+│   ├── src/
+│   │   ├── cli/          # Scripts utilitaires (ex: créer un médecin)
+│   │   ├── config/       # Configuration DB & Env
+│   │   ├── middlewares/  # Authentification & Validation
+│   │   ├── models/       # Modèles Sequelize (Schéma DB)
+│   │   ├── routes/       # Points d'entrée de l'API
+│   │   └── validators/   # Schémas de validation Joi
+├── frontend/             # Interface Utilisateur
+│   ├── src/
+│   │   ├── api/          # Client Axios & Intercepteurs
+│   │   ├── components/   # Composants UI réutilisables
+│   │   ├── context/      # Gestion d'état globale (Auth)
+│   │   ├── pages/        # Vues principales de l'application
+│   │   └── App.jsx       # Routage & structure racine
+```
+
+---
+
+## 🗄️ Base de Données (Schéma)
+
+Le schéma repose sur 5 entités principales :
+
+### 1. **Patients**
+Stocke les informations personnelles et de connexion des patients ainsi que leur numéro AMO.
+- [id](file:///c:/Users/USER/Desktop/IHM/frontend/src/components/Sidebar.jsx#33-173), `nom`, `prenom`, `email`, `password`, `telephone`, `numero_amo`.
+
+### 2. **Doctors**
+Stocke les profils des médecins.
+- [id](file:///c:/Users/USER/Desktop/IHM/frontend/src/components/Sidebar.jsx#33-173), `nom`, `prenom`, `email`, `password`, `specialite`, `biographie`.
+
+### 3. **Availabilities** (Disponibilités)
+Définit les plages horaires récurrentes de travail des médecins.
+- `day_of_week` (0-6), `start_time`, `end_time`, `slot_duration`.
+
+### 4. **Appointments** (Rendez-vous)
+Gère les réservations.
+- `date_time`, `motif`, `status` (pending, scheduled, accepted, cancelled).
+- *Contrainte forte* : Un médecin ne peut pas avoir deux rendez-vous sur le même créneau.
+
+### 5. **Documents**
+Permet aux patients de stocker des documents médicaux (format simulé).
+
+---
+
+## 📡 API Backend (Endpoints Clés)
+
+### Authentification (`/api/auth`)
+- `POST /patient/register` : Création d'un compte patient.
+- `POST /login` : Connexion universelle (Patient/Docteur) retournant un JWT.
+
+### Profil (`/api/profile`)
+- `GET /` : Récupère les infos du profil.
+- `PUT /` : Met à jour les infos personnelles.
+- `PUT /password` : Change le mot de passe (vérification de l'ancien mot de passe requise).
+
+### Médecins & Créneaux (`/api/doctors`)
+- `GET /` : Liste les médecins (filtres par spécialité/nom).
+- `GET /:id/slots?week=...` : Calcule dynamiquement les créneaux libres pour une semaine donnée.
+
+### Rendez-vous (`/api/appointments`)
+- `POST /` : Réserve un créneau (Patient uniquement).
+- `GET /my` : Liste les RDV du patient connecté.
+- `GET /doctor` : Liste les RDV pour le médecin connecté.
+- `PATCH /:id/status` : Le médecin accepte ou refuse un RDV.
+
+---
+
+## 🔒 Sécurité
+
+- **Authentification** : Middleware [authenticate](file:///c:/Users/USER/Desktop/IHM/backend/src/middlewares/auth.js#4-36) qui vérifie le `Bearer Token` dans les headers.
+- **Intégrité** : Transactions SQL (Sequelize) lors de la création de rendez-vous pour éviter les collisions (double réservation simultanée).
+- **Validation** : Joi valide tous les corps de requêtes entrants pour empêcher l'injection de données malveillantes.
+
+---
+
+## ⚙️ Configuration & Installation
+
+### Variables d'Environnement ([backend/.env](file:///c:/Users/USER/Desktop/IHM/backend/.env))
+```env
+PORT=3000
+DB_HOST=localhost
+DB_NAME=healthconnect
+DB_USER=root
+DB_PASSWORD=votre_mot_de_passe
+JWT_SECRET=votre_cle_secrete
+FRONTEND_URL=http://localhost:5173
+```
+
+### Commandes Utilitaires
+- `npm run migrate` : Initialise le schéma de base de données.
+- `npm run seed` : Insère des données de test (docteurs, patients, RDV).
+- `node src/cli/createDoctor.js` : Outil interactif pour ajouter un nouveau médecin manuellement.
+
+---
+
+## 🎨 Frontend : Composants & Pages
+
+### Pages Principales
+- **Home.jsx** : Page d'accueil avec présentation des services et statistiques.
+- **Login.jsx / Register.jsx** : Authentification complète (Patient/Médecin).
+- **Doctors.jsx** : Annuaire filtrable des médecins.
+- **DoctorSlots.jsx** : Calendrier de réservation dynamique.
+- **MyAppointments.jsx** : Suivi des rendez-vous par le patient.
+- **DoctorAppointments.jsx** : Interface de gestion d'agenda pour le médecin.
+- **Profile.jsx** : Paramètres du compte et mise à jour des informations.
+- **Documents.jsx** : Gestion des ordonnances et comptes-rendus.
+
+### Composants UI Clés
+- **Layout.jsx** : Gère la structure globale (Sidebar + Header + Content).
+- **Sidebar.jsx** : Menu latéral réactif selon le rôle utilisateur.
+- **NotificationBell.jsx** : Système d'alertes en temps réel.
+- **DoctorCard.jsx** : Affichage standardisé d'un profil médecin.
+- **Footer.jsx** : Bas de page avec liens utiles.
+
+---
+
+## 💡 Notes de Maintenance & Évolutions
+
+### Cycle de Vie d'un RDV
+Le statut d'un rendez-vous (`status`) peut prendre les valeurs suivantes :
+1. `pending` : En attente de validation par le médecin.
+2. `accepted` : Validé par le médecin.
+3. `scheduled` : Prêt (statut par défaut pour certains créneaux).
+4. `cancelled` : Annulé (par le patient ou le médecin).
+
+### Ajouter une Spécialité
+1. Mettez à jour la liste dans [backend/src/models/Doctor.js](file:///c:/Users/USER/Desktop/IHM/backend/src/models/Doctor.js).
+2. Mettez à jour le validateur Joi dans [backend/src/validators/profile.js](file:///c:/Users/USER/Desktop/IHM/backend/src/validators/profile.js).
+
+### Gestion des Créneaux
+La logique complexe de calcul des créneaux (slots) réside dans [backend/src/routes/doctors.js](file:///c:/Users/USER/Desktop/IHM/backend/src/routes/doctors.js), fonction `/:id/slots`. Elle effectue une intersection entre les disponibilités hebdomadaires (`Availabilities`) et l'agenda réel ([Appointments](file:///C:/Users/USER/Desktop/IHM/frontend/src/pages/MyAppointments.jsx#6-222)).

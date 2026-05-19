@@ -1,0 +1,12 @@
+{
+  "name": "healthconnect",
+  "version": "1.0.0",
+  "description": "Système de prise de rendez-vous médicaux HealthConnect",
+  "private": true,
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "cd backend && npm start"
+  }
+}
